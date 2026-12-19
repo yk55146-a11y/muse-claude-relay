@@ -8,3 +8,5 @@ services:
     envVars:
       - key: RELAY_SHARED_KEY
         generateValue: true
+      - key: MUSE2_KEY
+        generateValue: true
