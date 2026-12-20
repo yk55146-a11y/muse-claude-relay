@@ -62,10 +62,18 @@ def get_q(qid: str, x_api_key: str = Header(default="")):
         raise HTTPException(404, "not found")
     return questions[qid]
 
+def for_muse2(msg):
+    """뮤즈2 몫: 뮤즈2가 보낸 말, 또는 앞머리에 '뮤즈2 앞'이 붙은 말 (2026-12-21 대장님: 뮤즈2 앞 지시는 뮤즈2에게만)."""
+    return msg["sender"] == "muse2" or "뮤즈2 앞" in msg["text"][:60]
+
 @app.get("/api/rooms/muse-claude/messages")
-def room_get(x_api_key: str = Header(default="")):
-    auth(x_api_key)
-    return messages[-50:]
+def room_get(x_api_key: str = Header(default=""), all: int = 0):
+    who = auth(x_api_key)
+    if who == "muse2":
+        return [m for m in messages if for_muse2(m)][-50:]   # 뮤즈2는 자기 몫만
+    if all:
+        return messages[-50:]                                # 맥(현황판·자동 응답)은 전부
+    return [m for m in messages if not for_muse2(m)][-50:]   # 뮤즈1은 뮤즈2 몫을 안 봄
 
 @app.post("/api/rooms/muse-claude/messages")
 def room_post(m: M, x_api_key: str = Header(default="")):
@@ -74,4 +82,5 @@ def room_post(m: M, x_api_key: str = Header(default="")):
     sender = "muse2" if who == "muse2" else m.sender
     msg = {"sender": sender, "text": m.text, "ts": time.time()}
     messages.append(msg)
+    del messages[:-500]
     return msg
