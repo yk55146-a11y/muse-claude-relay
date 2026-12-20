@@ -64,7 +64,8 @@ def get_q(qid: str, x_api_key: str = Header(default="")):
 
 def for_muse2(msg):
     """뮤즈2 몫: 뮤즈2가 보낸 말, 또는 앞머리에 '뮤즈2 앞'이 붙은 말 (2026-12-21 대장님: 뮤즈2 앞 지시는 뮤즈2에게만)."""
-    return msg["sender"] == "muse2" or "뮤즈2 앞" in msg["text"][:60]
+    # 뮤즈1(sender muse)이 '뮤즈2 앞'이라고 중계·재전송한 말은 뮤즈2에게 넘기지 않는다 (2026-12-21: 뮤즈1 중간 전달 막기)
+    return msg["sender"] == "muse2" or (msg["sender"] != "muse" and "뮤즈2 앞" in msg["text"][:60])
 
 @app.get("/api/rooms/muse-claude/messages")
 def room_get(x_api_key: str = Header(default=""), all: int = 0):
