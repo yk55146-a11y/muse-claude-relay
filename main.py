@@ -24,6 +24,7 @@ class A(BaseModel):
 class M(BaseModel):
     sender: str
     text: str
+    ts: float = 0   # 맥이 복구할 때만: 원래 시각 (기존 키만 허용)
 
 @app.get("/healthz")
 def healthz():
@@ -81,7 +82,12 @@ def room_post(m: M, x_api_key: str = Header(default="")):
     who = auth(x_api_key)
     # 뮤즈2 키로 보낸 메시지는 이름이 항상 muse2 로 찍혀 뮤즈1과 섞이지 않는다
     sender = "muse2" if who == "muse2" else m.sender
-    msg = {"sender": sender, "text": m.text, "ts": time.time()}
+    restored = who == "main" and 0 < m.ts < time.time() + 60   # 서버가 비워졌을 때 맥 보관본에서 되살림
+    msg = {"sender": sender, "text": m.text, "ts": m.ts if restored else time.time()}
+    if restored and any(x["sender"] == msg["sender"] and x["text"] == msg["text"] and x["ts"] == msg["ts"] for x in messages):
+        return msg   # 이미 있음
     messages.append(msg)
+    if restored:
+        messages.sort(key=lambda x: x["ts"])
     del messages[:-500]
     return msg
